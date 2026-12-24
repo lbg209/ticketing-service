@@ -4,10 +4,12 @@ server:
 spring:
   application:
     name: wallet-service
+  config:
+    import: "optional:file:.env[.properties]"
   datasource:
     url: jdbc:mysql://localhost:3307/wallet_db
     username: root
-    password: root
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update

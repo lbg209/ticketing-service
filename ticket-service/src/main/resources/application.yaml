@@ -4,10 +4,12 @@ server:
 spring:
   application:
     name: ticket-service
+  config:
+    import: "optional:file:.env[.properties]"
   datasource:
     url: jdbc:mysql://localhost:3308/ticket_db
     username: root
-    password: root
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
