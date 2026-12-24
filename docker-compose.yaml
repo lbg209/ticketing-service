@@ -4,7 +4,7 @@ services:
     container_name: ticket-db
     environment:
       MYSQL_DATABASE: ticket_db
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
       - "3308:3306"
     volumes:
@@ -15,7 +15,7 @@ services:
     container_name: wallet-db
     environment:
       MYSQL_DATABASE: wallet_db
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
     ports:
       - "3307:3306"
     volumes:

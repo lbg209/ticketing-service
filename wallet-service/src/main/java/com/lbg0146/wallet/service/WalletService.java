@@ -1,0 +1,67 @@
+package com.lbg0146.wallet.service;
+
+import com.lbg0146.wallet.dto.PayResponse;
+import com.lbg0146.wallet.dto.WalletResponse;
+import com.lbg0146.wallet.entity.Wallet;
+import com.lbg0146.wallet.exception.BusinessException;
+import com.lbg0146.wallet.exception.ErrorCode;
+import com.lbg0146.wallet.repository.WalletRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
+public class WalletService {
+
+    private final WalletRepository walletRepository;
+
+    @Transactional
+    public WalletResponse create(Long userId) {
+
+        if (walletRepository.existsByUserId(userId)) {
+            throw new BusinessException(ErrorCode.DUPLICATE_WALLET);
+        }
+
+        Wallet wallet = Wallet.of(userId);
+        walletRepository.save(wallet);
+
+        return WalletResponse.from(wallet);
+    }
+
+    public WalletResponse get(Long userId) {
+
+        return walletRepository.findByUserId(userId).map(wallet -> WalletResponse.from(wallet))
+                .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+    }
+
+    @Transactional
+    public WalletResponse charge(Long userId, long amount) {
+
+        Wallet wallet = walletRepository.findByUserId(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+
+        wallet.charge(amount);
+
+        return WalletResponse.from(wallet);
+    }
+
+    @Transactional
+    public PayResponse pay(Long userId, long amount) {
+
+        Wallet wallet = walletRepository.findByUserId(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+
+        wallet.pay(amount);
+
+        String paymentId = UUID.randomUUID().toString();
+
+        return new PayResponse(paymentId, wallet.getBalance());
+    }
+
+
+
+}
