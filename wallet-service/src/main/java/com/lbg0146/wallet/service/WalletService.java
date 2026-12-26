@@ -2,15 +2,15 @@ package com.lbg0146.wallet.service;
 
 import com.lbg0146.wallet.dto.PayResponse;
 import com.lbg0146.wallet.dto.WalletResponse;
+import com.lbg0146.wallet.entity.Payment;
 import com.lbg0146.wallet.entity.Wallet;
 import com.lbg0146.wallet.exception.BusinessException;
 import com.lbg0146.wallet.exception.ErrorCode;
+import com.lbg0146.wallet.repository.PaymentRepository;
 import com.lbg0146.wallet.repository.WalletRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -18,6 +18,7 @@ import java.util.UUID;
 public class WalletService {
 
     private final WalletRepository walletRepository;
+    private final PaymentRepository paymentRepository;
 
     @Transactional
     public WalletResponse create(Long userId) {
@@ -57,9 +58,9 @@ public class WalletService {
 
         wallet.pay(amount);
 
-        String paymentId = UUID.randomUUID().toString();
+        Payment payment = paymentRepository.save(Payment.of(userId, amount));
 
-        return new PayResponse(paymentId, wallet.getBalance());
+        return new PayResponse(payment.getPaymentId(), wallet.getBalance());
     }
 
 
