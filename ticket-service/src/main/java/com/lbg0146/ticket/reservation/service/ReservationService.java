@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -32,7 +33,8 @@ public class ReservationService {
 
         seat.sell();
 
-        WalletPayResponse payment = walletClient.pay(userId, seat.getPrice());
+        String idempotencyKey = UUID.randomUUID().toString();
+        WalletPayResponse payment = walletClient.pay(userId, seat.getPrice(), idempotencyKey);
 
         Reservation reservation = Reservation.of(seat, userId, payment.paymentId());
         reservationRepository.save(reservation);

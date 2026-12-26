@@ -29,12 +29,16 @@ public class Payment {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
-    public static Payment of(Long userId, long amount) {
+    @Column(unique = true, nullable = false)
+    private String idempotencyKey;
+
+    public static Payment of(Long userId, long amount, String idempotencyKey) {
         Payment payment = new Payment();
         payment.paymentId = UUID.randomUUID().toString();
         payment.userId = userId;
         payment.amount = amount;
         payment.createdAt = LocalDateTime.now();
+        payment.idempotencyKey = idempotencyKey;
 
         return payment;
     }

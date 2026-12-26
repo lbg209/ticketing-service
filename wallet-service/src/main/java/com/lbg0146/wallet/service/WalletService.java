@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -51,14 +53,21 @@ public class WalletService {
     }
 
     @Transactional
-    public PayResponse pay(Long userId, long amount) {
+    public PayResponse pay(Long userId, long amount, String idempotencyKey) {
 
         Wallet wallet = walletRepository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
 
+        Optional<Payment> existing = paymentRepository.findByIdempotencyKey(idempotencyKey);
+
+        if (existing.isPresent()) {
+            return new PayResponse(existing.get().getPaymentId(), wallet.getBalance());
+        }
+
+
         wallet.pay(amount);
 
-        Payment payment = paymentRepository.save(Payment.of(userId, amount));
+        Payment payment = paymentRepository.save(Payment.of(userId, amount, idempotencyKey));
 
         return new PayResponse(payment.getPaymentId(), wallet.getBalance());
     }
