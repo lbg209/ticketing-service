@@ -34,4 +34,5 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	workingDir = rootProject.projectDir
 }

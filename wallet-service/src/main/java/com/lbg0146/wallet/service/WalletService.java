@@ -45,7 +45,7 @@ public class WalletService {
     @Transactional
     public WalletResponse charge(Long userId, long amount) {
 
-        Wallet wallet = walletRepository.findByUserId(userId)
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
 
         wallet.charge(amount);
@@ -56,7 +56,7 @@ public class WalletService {
     @Transactional
     public PayResponse pay(Long userId, long amount, String idempotencyKey) {
 
-        Wallet wallet = walletRepository.findByUserId(userId)
+        Wallet wallet = walletRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
 
         Optional<Payment> existing = paymentRepository.findByIdempotencyKey(idempotencyKey);
@@ -76,10 +76,10 @@ public class WalletService {
     @Transactional
     public RefundResponse refund(String paymentId) {
 
-        Payment payment = paymentRepository.findByPaymentId(paymentId)
+        Payment payment = paymentRepository.findByPaymentIdForUpdate(paymentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
 
-        Wallet wallet = walletRepository.findByUserId(payment.getUserId())
+        Wallet wallet = walletRepository.findByUserIdForUpdate(payment.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
 
         if (!payment.isRefunded()) {
