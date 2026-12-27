@@ -28,7 +28,7 @@ public class ReservationService {
     @Transactional
     public ReservationResponse reserve(Long userId, Long seatId) {
 
-        Seat seat = seatRepository.findById(seatId)
+        Seat seat = seatRepository.findByIdForUpdate(seatId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.SEAT_NOT_FOUND));
 
         seat.sell();
