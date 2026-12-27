@@ -52,4 +52,9 @@ public class Wallet {
             throw new BusinessException(ErrorCode.INVALID_AMOUNT);
         }
     }
+
+    public void refund(long amount) {
+        validateAmount(amount);
+        this.balance += amount;
+    }
 }

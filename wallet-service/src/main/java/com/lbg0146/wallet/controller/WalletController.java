@@ -45,7 +45,7 @@ public class WalletController {
     public ResponseEntity<PayResponse> pay(@PathVariable Long userId,
                                                  @Valid @RequestBody PayRequest request) {
 
-        PayResponse pay = walletService.pay(userId, request.amount());
+        PayResponse pay = walletService.pay(userId, request.amount(), request.idempotencyKey());
 
         return ResponseEntity.ok(pay);
     }
