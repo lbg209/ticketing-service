@@ -36,11 +36,16 @@ public class ReservationService {
         String idempotencyKey = UUID.randomUUID().toString();
         WalletPayResponse payment = walletClient.pay(userId, seat.getPrice(), idempotencyKey);
 
-        Reservation reservation = Reservation.of(seat, userId, payment.paymentId());
-        reservationRepository.save(reservation);
-        // TODO: 결제 성공 후 예매 저장이 실패하면 돈만 빠짐
+        try {
+            Reservation reservation = Reservation.of(seat, userId, payment.paymentId());
+            reservationRepository.saveAndFlush(reservation);
+            // TODO: 좌석 sql도 catch로 잡기 위해 saveAndFlush
+            return ReservationResponse.from(reservation);
 
-        return ReservationResponse.from(reservation);
+        } catch (RuntimeException e) {
+            walletClient.refund(payment.paymentId());
+            throw e;    // 좌석도 롤백되게 다시 던지기
+        }
     }
 
     public List<ReservationResponse> getReservations(Long userId) {

@@ -32,6 +32,10 @@ public class Payment {
     @Column(unique = true, nullable = false)
     private String idempotencyKey;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, columnDefinition = "varchar(20)")
+    private PaymentStatus status;
+
     public static Payment of(Long userId, long amount, String idempotencyKey) {
         Payment payment = new Payment();
         payment.paymentId = UUID.randomUUID().toString();
@@ -39,7 +43,16 @@ public class Payment {
         payment.amount = amount;
         payment.createdAt = LocalDateTime.now();
         payment.idempotencyKey = idempotencyKey;
+        payment.status = PaymentStatus.PAID;
 
         return payment;
+    }
+
+    public boolean isRefunded() {
+        return status == PaymentStatus.REFUNDED;
+    }
+
+    public void refund() {
+        this.status = PaymentStatus.REFUNDED;
     }
 }

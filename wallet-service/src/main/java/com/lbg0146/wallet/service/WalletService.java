@@ -1,6 +1,7 @@
 package com.lbg0146.wallet.service;
 
 import com.lbg0146.wallet.dto.PayResponse;
+import com.lbg0146.wallet.dto.RefundResponse;
 import com.lbg0146.wallet.dto.WalletResponse;
 import com.lbg0146.wallet.entity.Payment;
 import com.lbg0146.wallet.entity.Wallet;
@@ -72,6 +73,22 @@ public class WalletService {
         return new PayResponse(payment.getPaymentId(), wallet.getBalance());
     }
 
+    @Transactional
+    public RefundResponse refund(String paymentId) {
+
+        Payment payment = paymentRepository.findByPaymentId(paymentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.PAYMENT_NOT_FOUND));
+
+        Wallet wallet = walletRepository.findByUserId(payment.getUserId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.WALLET_NOT_FOUND));
+
+        if (!payment.isRefunded()) {
+            wallet.refund(payment.getAmount());
+            payment.refund();
+        }
+
+        return new RefundResponse(payment.getPaymentId(), wallet.getBalance());
+    }
 
 
 }

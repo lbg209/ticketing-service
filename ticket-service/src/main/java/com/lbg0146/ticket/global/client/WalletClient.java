@@ -69,4 +69,15 @@ public class WalletClient {
         return new BusinessException(ErrorCode.WALLET_UNAVAILABLE);
 
     }
+
+    public void refund(String paymentId) {
+        try {
+            restClient.post()
+                    .uri("/api/payments/{paymentId}/refund", paymentId)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            log.error("환불 실패, 직접 확인 필요. paymentId={}", paymentId, e);
+        }
+    }
 }
