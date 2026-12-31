@@ -21,6 +21,12 @@ services:
     volumes:
       - wallet-db-data:/var/lib/mysql
 
+  kafka:
+    image: apache/kafka:4.1.1
+    container_name: kafka
+    ports:
+      - "9092:9092"
+
 volumes:
   ticket-db-data:
   wallet-db-data:
