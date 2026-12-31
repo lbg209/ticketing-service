@@ -11,6 +11,8 @@ import com.lbg0146.ticket.global.client.WalletClient;
 import com.lbg0146.ticket.global.client.dto.WalletPayResponse;
 import com.lbg0146.ticket.global.exception.BusinessException;
 import com.lbg0146.ticket.global.exception.ErrorCode;
+import com.lbg0146.ticket.outbox.repository.RefundOutboxRepository;
+import com.lbg0146.ticket.reservation.repository.ReservationRepository;
 import com.lbg0146.ticket.reservation.service.ReservationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,14 +20,16 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -41,6 +45,10 @@ public class ReservationServiceTest {
     ScheduleRepository scheduleRepository;
     @Autowired
     SeatRepository seatRepository;
+    @Autowired
+    RefundOutboxRepository refundOutboxRepository;
+    @MockitoSpyBean
+    ReservationRepository reservationRepository;
 
     @MockitoBean
     WalletClient walletClient;
@@ -73,20 +81,24 @@ public class ReservationServiceTest {
     }
 
     @Test
-    void 결제_후_저장이_실패하면_환불하고_좌석은_그대로다() {
-        // 준비: 결제는 성공하지만, 너무 긴 결제 번호를 주는 가짜 wallet
+    void 결제_후_저장이_실패하면_환불을_편지함에_남기고_좌석은_그대로다() {
+        // 준비: 결제는 성공하지만, 예매 저장은 실패한다
         Long userId = System.currentTimeMillis();
         Long seatId = createSeat();
-        String tooLongPaymentId = "x".repeat(300);
+        String paymentId = UUID.randomUUID().toString();
         given(walletClient.pay(anyLong(), anyLong(), anyString()))
-                .willReturn(new WalletPayResponse(tooLongPaymentId, 0));
+                .willReturn(new WalletPayResponse(paymentId, 0));
+        willThrow(new DataIntegrityViolationException("저장 실패"))
+                .given(reservationRepository).saveAndFlush(any());
 
-        // 실행 + 확인: 예매 저장에서 DB 에러가 난다
+        // 실행 + 확인: 예매하면 에러가 난다
         assertThatThrownBy(() -> reservationService.reserve(userId, seatId))
                 .isInstanceOf(DataIntegrityViolationException.class);
 
-        // 확인: 환불을 불렀고, 좌석과 예매는 원래대로
-        verify(walletClient).refund(tooLongPaymentId);
+        // 확인: 편지함에는 남고, 좌석과 예매는 원래대로
+        assertThat(refundOutboxRepository.findBySentFalseOrderById())
+                .extracting("paymentId")
+                .contains(paymentId);
 
         Seat seat = seatRepository.findById(seatId).orElseThrow();
         assertThat(seat.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
