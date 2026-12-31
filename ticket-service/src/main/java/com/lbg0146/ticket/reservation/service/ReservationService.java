@@ -6,6 +6,7 @@ import com.lbg0146.ticket.concert.entity.Seat;
 import com.lbg0146.ticket.concert.repository.SeatRepository;
 import com.lbg0146.ticket.global.exception.BusinessException;
 import com.lbg0146.ticket.global.exception.ErrorCode;
+import com.lbg0146.ticket.outbox.service.RefundOutboxService;
 import com.lbg0146.ticket.reservation.dto.ReservationResponse;
 import com.lbg0146.ticket.reservation.entity.Reservation;
 import com.lbg0146.ticket.reservation.repository.ReservationRepository;
@@ -24,6 +25,7 @@ public class ReservationService {
     private final SeatRepository seatRepository;
     private final ReservationRepository reservationRepository;
     private final WalletClient walletClient;
+    private final RefundOutboxService refundOutboxService;
 
     @Transactional
     public ReservationResponse reserve(Long userId, Long seatId) {
@@ -43,7 +45,7 @@ public class ReservationService {
             return ReservationResponse.from(reservation);
 
         } catch (RuntimeException e) {
-            walletClient.refund(payment.paymentId());
+            refundOutboxService.save(payment.paymentId());
             throw e;    // 좌석도 롤백되게 다시 던지기
         }
     }
