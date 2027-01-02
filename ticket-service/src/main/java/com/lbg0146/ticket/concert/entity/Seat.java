@@ -49,4 +49,8 @@ public class Seat {
         this.status = SeatStatus.SOLD;
     }
 
+    public void release() {
+        this.status = SeatStatus.AVAILABLE;
+    }
+
 }
