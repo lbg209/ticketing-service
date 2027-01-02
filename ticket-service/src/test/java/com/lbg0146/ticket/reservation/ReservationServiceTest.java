@@ -12,6 +12,7 @@ import com.lbg0146.ticket.global.client.dto.WalletPayResponse;
 import com.lbg0146.ticket.global.exception.BusinessException;
 import com.lbg0146.ticket.global.exception.ErrorCode;
 import com.lbg0146.ticket.outbox.repository.RefundOutboxRepository;
+import com.lbg0146.ticket.reservation.entity.ReservationStatus;
 import com.lbg0146.ticket.reservation.repository.ReservationRepository;
 import com.lbg0146.ticket.reservation.service.ReservationService;
 import org.junit.jupiter.api.Test;
@@ -103,5 +104,31 @@ public class ReservationServiceTest {
         Seat seat = seatRepository.findById(seatId).orElseThrow();
         assertThat(seat.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
         assertThat(reservationService.getReservations(userId)).isEmpty();
+    }
+
+    @Test
+    void 두_번_취소해도_환불은_한_번만_남는다() {
+        // 준비: 예매 하나
+        Long userId = System.currentTimeMillis();
+        Long seatId = createSeat();
+        String paymentId = UUID.randomUUID().toString();
+        given(walletClient.pay(anyLong(), anyLong(), anyString()))
+                .willReturn(new WalletPayResponse(paymentId, 0));
+        Long reservationId = reservationService.reserve(userId, seatId).reservationId();
+
+        // 실행: 첫 번째 취소는 성공, 두 번째는 거절
+        reservationService.cancel(userId, reservationId);
+        assertThatThrownBy(() -> reservationService.cancel(userId, reservationId))
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.RESERVATION_ALREADY_CANCELLED);
+
+        // 확인: 예매는 취소, 좌석은 비었고, 편지함에는 하나만
+        assertThat(reservationService.getReservations(userId).get(0).status())
+                .isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(seatRepository.findById(seatId).orElseThrow().getStatus())
+                .isEqualTo(SeatStatus.AVAILABLE);
+        assertThat(refundOutboxRepository.findBySentFalseOrderById())
+                .extracting("paymentId")
+                .containsOnlyOnce(paymentId);
     }
 }

@@ -29,4 +29,10 @@ public class ReservationController {
     public ResponseEntity<List<ReservationResponse>> getReservations(@RequestParam Long userId) {
         return ResponseEntity.ok(reservationService.getReservations(userId));
     }
+
+    @PostMapping("/{reservationId}/cancel")
+    public ResponseEntity<ReservationResponse> cancel(@PathVariable Long reservationId,
+                                                      @RequestParam Long userId) {
+        return ResponseEntity.ok(reservationService.cancel(userId, reservationId));
+    }
 }

@@ -1,6 +1,8 @@
 package com.lbg0146.ticket.reservation.entity;
 
 import com.lbg0146.ticket.concert.entity.Seat;
+import com.lbg0146.ticket.global.exception.BusinessException;
+import com.lbg0146.ticket.global.exception.ErrorCode;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -46,6 +48,14 @@ public class Reservation {
         reservation.createdAt = LocalDateTime.now();
 
         return reservation;
+    }
+
+    public void cancel() {
+        if (this.status == ReservationStatus.CANCELLED) {
+            throw new BusinessException(ErrorCode.RESERVATION_ALREADY_CANCELLED);
+        }
+
+        this.status = ReservationStatus.CANCELLED;
     }
 
 }

@@ -6,6 +6,8 @@ import com.lbg0146.ticket.concert.entity.Seat;
 import com.lbg0146.ticket.concert.repository.SeatRepository;
 import com.lbg0146.ticket.global.exception.BusinessException;
 import com.lbg0146.ticket.global.exception.ErrorCode;
+import com.lbg0146.ticket.outbox.entity.RefundOutbox;
+import com.lbg0146.ticket.outbox.repository.RefundOutboxRepository;
 import com.lbg0146.ticket.outbox.service.RefundOutboxService;
 import com.lbg0146.ticket.reservation.dto.ReservationResponse;
 import com.lbg0146.ticket.reservation.entity.Reservation;
@@ -26,6 +28,7 @@ public class ReservationService {
     private final ReservationRepository reservationRepository;
     private final WalletClient walletClient;
     private final RefundOutboxService refundOutboxService;
+    private final RefundOutboxRepository refundOutboxRepository;
 
     @Transactional
     public ReservationResponse reserve(Long userId, Long seatId) {
@@ -58,5 +61,19 @@ public class ReservationService {
                 .toList();
 
         return list;
+    }
+
+    @Transactional
+    public ReservationResponse cancel(Long userId, Long reservationId) {
+
+        Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
+                .filter(r -> r.getUserId().equals(userId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESERVATION_NOT_FOUND));
+
+        reservation.cancel();
+        reservation.getSeat().release();
+        refundOutboxRepository.save(RefundOutbox.of(reservation.getPaymentId()));
+
+        return ReservationResponse.from(reservation);
     }
 }
